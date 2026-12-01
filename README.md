@@ -1,29 +1,19 @@
-# Typst PDF Compiler API
+# Tailvia PDF engine
 
-A simple API that takes a Typst template with `{{placeholders}}` and JSON data, fills it in, compiles the Typst code to PDF and returns the result as a downloadable file.
+An HTTP service that compiles a server-provided Typst template to PDF. It keeps the native compiler separate from the application runtime so the application can request documents over HTTP.
 
-## Features
-- No logging or rate limits
-- Works with Render.com free tier
-- Fully isolated and private
+## Run and integrate
 
-## Usage
-1. Deploy this repo to Render
-2. Make a POST request to `/compile`
+Build with `docker build -t tailvia-pdf-engine .` and run with `docker run --rm -p 3000:3000 --env PDF_COMPILER_TOKEN tailvia-pdf-engine`. Set a random token of at least 32 bytes in the host environment before starting. Without Docker, install Typst, install dependencies, and run `npm start`.
 
-### Request Example
+Send `POST /api/compile` with `Content-Type: application/json` and `Authorization: Bearer <token>`.
+
 ```json
-{
-  "template": "Hello, {{name}}!",
-  "data": { "name": "Sadman" }
-}
+{"template":"Hello, {{name}}!", "data":{"name":"Sadman"}}
 ```
 
-### Response
-- A downloadable PDF with your injected content.
+A successful response downloads a PDF. The API accepts trusted templates and interpolates values as Typst source. Call it from your backend and keep the token there. Existing callers need to add the bearer header before upgrading.
 
-## Why?
-You can’t use Supabase edge functions because they don’t allow installing custom CLI tools like Typst. This microservice is standalone and perfect for SaaS tools like Tailvia.
+The container runs as a non-root user. Each compile gets a temporary working directory and a 10-second deadline. A single instance allows 30 authenticated requests per minute and two simultaneous compilations. These limits are per instance. Use a private network or gateway controls for a shared deployment.
 
-## License
-MIT
+Run `npm test` to exercise the HTTP contract with a simulated compiler.
