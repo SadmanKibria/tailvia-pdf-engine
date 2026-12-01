@@ -15,4 +15,6 @@ RUN curl -L https://github.com/typst/typst/releases/download/v0.13.1/typst-x86_6
 
 EXPOSE 3000
 
+USER node
+
 CMD ["node", "server.js"]
